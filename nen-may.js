@@ -1,0 +1,7 @@
+// chạy 7-Zip (WebAssembly) ở luồng riêng để trang không bị đứng
+importScripts('7zz.umd.js');
+onmessage=async({data:L})=>{const ra=[],f=L[0].name&&[...L].sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}))[0];try{const Z=await SevenZip({locateFile:p=>p,print:t=>ra.push(t),printErr:t=>ra.push(t),stdin:()=>null}),F=Z.FS;F.mkdir('/vao');F.mount(Z.WORKERFS,{files:L},'/vao');F.mkdir('/ra');
+  const chay=a=>{try{return Z.callMain(a)}catch(e){if(e?.status!==undefined)return e.status;throw e}};
+  chay(['x','/vao/'+f.name,'-o/ra','-y','-pkhongcomatkhau','-bso0','-bsp0']);const t=ra.join(' ');let n=0;
+  const di=(d,g)=>{for(const x of F.readdir(d)){if(x==='.'||x==='..')continue;const p=d+'/'+x;if(F.isDir(F.stat(p).mode))di(p,g+x+'/');else{const u=F.readFile(p);F.unlink(p);if(u.length){postMessage({p:g+x,b:new Blob([u])});n++}}}};
+  if(/wrong password|encrypted/i.test(t))throw Error('file nén có mật khẩu, thầy cô tạo lại file nén không đặt mật khẩu');if(/missing volume|unexpected end|crc failed|data error/i.test(t))throw Error(/missing volume/i.test(t)||L.length>1||/part\d+\.rar$|\.0\d\d$/i.test(f.name)?'thiếu phần của file nén, thầy cô chọn đủ các phần cùng lúc':'file nén bị hỏng hoặc tải về chưa đủ');di('/ra','');if(!n)throw Error(/missing volume|unexpected end/i.test(t)?'file nén bị thiếu phần hoặc tải về chưa đủ':'không mở được file nén này');postMessage({xong:1})}catch(e){postMessage({loi:e.message||'không mở được file nén này'})}};
