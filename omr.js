@@ -1,4 +1,4 @@
-// Bộ đọc phiếu QM-2025 (bản 8 số SBD + 4 số mã đề, và bản 6 + 3). Tọa độ gốc đo ở 200 dpi.
+// Bộ đọc phiếu trả lời trắc nghiệm 40-8-6 (8 số SBD + 4 số mã đề, và 6 + 3).
 (function (root) {
   const RONG = 1653, GOC = [[93.5, 137.5], [1556, 137.5], [1556, 2200], [93.5, 2200]];
   const NHO = [];
@@ -151,16 +151,18 @@
     tat.sort((a, b) => a - b);
     const nen = tat[tat.length >> 1], den = tat.filter(v => v > nen + .17), F1 = den.length > 6 ? den[den.length >> 1] : nen + .45;
     const ng = nen + .45 * (F1 - nen), ngh = nen + Math.max(.1, .22 * (F1 - nen));
-    const kq = {}, nghi = [], cham = [];
+    const kq = {}, nghi = [], cham = [], mo = {}; // mo: cột phần III chỉ có một vết mờ
     for (const n of nhom) {
       const o = n.o.slice().sort((a, b) => b[3] - a[3]), [a, b] = o; let v = '';
       if (a[3] >= ng) {
         v = a[2];
         if (b[3] >= ng) { if (b[3] - nen < .62 * (a[3] - nen)) nghi.push(n.k); else { v = '*'; nghi.push(n.k); } }
         else if (b[3] >= ngh || a[3] < ng + .12 * (F1 - nen)) nghi.push(n.k);
-      } else if (a[3] >= ngh) nghi.push(n.k);
+      } else if (a[3] >= ngh) { nghi.push(n.k); if (/^[12]/.test(n.k) && b[3] - nen < .5 * (a[3] - nen)) v = a[2]; else if (n.k[0] === '3' && b[3] - nen < .5 * (a[3] - nen)) mo[n.k] = a[2]; }
       kq[n.k] = v; for (const x of n.o) if (x[3] >= ng) cham.push([x[4] / w, x[5] / h, n.k, x[2]]);
     }
+    // tô mờ vẫn tính, nhưng ở phần III chỉ khi cả câu không có ô nào tô đậm (vết tẩy cạnh ô đậm thì bỏ)
+    for (let q = 1; q <= 6; q++) { const K = [0, 1, 2, 3].map(c => '3.' + q + '#' + c); if (K.every(k => !kq[k])) K.forEach(k => { if (mo[k]) kq[k] = mo[k]; }); }
     const noi = (t, n) => day(n, 0, 1).map(i => kq[t + i] || '_').join('');
     let a1 = '', a2 = ''; const a3 = [];
     for (let q = 1; q <= 40; q++) a1 += kq['1.' + q] || '.';
@@ -183,5 +185,5 @@
     r.tong = +tron(r.tn + (tl || 0), c.lt || .1).toFixed(2);
     return r;
   }
-  const api = { doc, cham, dung3, so }; if (typeof module !== 'undefined') module.exports = api; else root.OMR = api;
+  const api = { doc, cham, dung3, so, GOCB, mauB, phep }; if (typeof module !== 'undefined') module.exports = api; else root.OMR = api;
 })(this);
