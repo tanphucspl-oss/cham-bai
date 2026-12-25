@@ -45,7 +45,7 @@ function doPost(e) {
     if (p.viec === 'diem') { // [{key:'2627ck1|10|125|Vật lí', d:{...}}]
       var t = DIEM(), R = dong(t), vt = {}; R.forEach(function (r, i) { vt[r[0]] = i; }); var luc = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm'), xoa = {};
       (p.ds || []).slice(0, 600).forEach(function (x) { if (!/^\d{4}[a-z]{2,3}\d?\|1[012]\|\d+\|/.test(x.key)) return; var v = [x.key, JSON.stringify(x.d), luc]; if (vt[x.key] === undefined) { vt[x.key] = R.length; R.push(v); } else R[vt[x.key]] = v; xoa[x.key.split('|').slice(0, 3).join('|')] = 1; });
-      if (R.length) t.getRange(2, 1, R.length, 3).setValues(R); nho.removeAll(Object.keys(xoa));
+      var thieu = R.length + 1 - t.getMaxRows(); if (thieu > 0) t.insertRowsAfter(t.getMaxRows(), thieu + 200); if (R.length) t.getRange(2, 1, R.length, 3).setNumberFormat('@').setValues(R); nho.removeAll(Object.keys(xoa));
       var P = PropertiesService.getScriptProperties(), K = JSON.parse(P.getProperty('ky') || '[]'); (p.ds || []).forEach(function (x) { var k = x.key.split('|')[0]; if (K.indexOf(k) < 0) K.push(k); }); P.setProperty('ky', JSON.stringify(K)); return ra({ ok: 1, luc: luc });
     }
     return ra({ loi: 'Yêu cầu chưa đúng' });
