@@ -2,7 +2,7 @@
 (function (root) {
   const MM = 1240 / 210, W = 210, CAT = 68, FONT = '"Be Vietnam Pro",system-ui,sans-serif';
   // vị trí tính bằng mm trên tờ A4: ô mốc, ô số thứ tự liền, ô tờ số
-  const QR = { x: 181, y: 74, c: 16 }, OS = { x: 135, y: 75, w: 23, h: 13 }, OT = { x: 162, y: 75, w: 12, h: 13 }, KY = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const QR = { x: 181, y: 74, c: 16 }, OD = { x: 14, y: 75, w: 30, h: 13 }, OS = { x: 135, y: 75, w: 23, h: 13 }, OT = { x: 162, y: 75, w: 12, h: 13 }, KY = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   // ô vuông đen định vị: 4 góc và 1 ô kèm. Ô kèm nằm cạnh góc phải là mặt trước, cạnh góc trái là mặt sau
   const VC = 6, V4 = { tl: [9, 77], tr: [201, 77], bl: [9, 287], br: [201, 287] }, KEM = { truoc: ['tr', [189, 77]], sau: ['tl', [21, 77]] };
   const veVuong = (g, l) => { g.fillStyle = '#000'; for (const [x, y] of [...Object.values(V4), KEM[l][1]]) g.fillRect(x - VC / 2, y - VC / 2, VC, VC); };
@@ -20,7 +20,7 @@
     net('Họ và tên:', 14, 36, 128); net('Lớp:', 132, 36, 198); net('Số báo danh:', 14, 45, 84); net('Phòng thi:', 88, 45, 128); net('Môn:', 132, 45, 198); net('Giám thị 1:', 14, 54, 104); net('Giám thị 2:', 108, 54, 198);
     T('Làm nhiều tờ thì tờ nào cũng ghi đủ phần này. Không ghi tên hay đánh dấu ở phần dưới.', W / 2, 62, 3.4, 400, 'center');
     g.save(); g.setLineDash([2.4, 1.6]); g.lineWidth = .35; g.beginPath(); g.moveTo(0, CAT); g.lineTo(W, CAT); g.stroke(); g.restore(); g.fillStyle = '#fff'; g.fillRect(78, CAT - 2.5, 54, 5); T('Cắt phách theo đường này', W / 2, CAT, 3.4, 600, 'center');
-    g.lineWidth = .3; for (const [x, w, t] of [[14, 22, 'Điểm số'], [36, 30, 'Điểm chữ'], [66, 38, 'Giám khảo ký']]) { g.strokeRect(x, 75, w, 18); T(t, x + w / 2, 78, 3, 400, 'center'); }
+    g.lineWidth = .3; for (const [x, w, t] of [[14, 30, 'Điểm số'], [44, 28, 'Điểm chữ'], [72, 34, 'Giám khảo ký']]) { g.strokeRect(x, 75, w, 13); T(t, x + w / 2, 91, 3, 600, 'center'); }
     g.lineWidth = .45; g.strokeRect(108, 75, 23, 13); for (const b of [OS, OT]) g.strokeRect(b.x, b.y, b.w, b.h); T('Mã phách', 119.5, 91, 3, 600, 'center'); T('Số thứ tự', OS.x + OS.w / 2, 91, 3, 600, 'center'); T('Tờ số', OT.x + OT.w / 2, 91, 3, 600, 'center'); T('Người làm phách ghi', 133, 95.3, 2.6, 400, 'center', '#555'); T('Học sinh ghi 1, 2, 3', OT.x + OT.w / 2, 95.3, 2.6, 400, 'center', '#555'); veVuong(g, 'truoc'); dongKe(g, 105);
   });
   const sau = () => to(9, (g, T) => { g.fillStyle = '#efeff3'; g.fillRect(0, 0, W, CAT - 1); T('Phần này sẽ bị cắt khi làm phách, học sinh không viết vào đây', W / 2, 34, 4.4, 600, 'center', '#666'); veVuong(g, 'sau'); dongKe(g, 97); });
@@ -71,10 +71,43 @@
   }
   // ô tờ số: 1 đến 9, 0 là không ghi, -1 là có ghi mà khó đọc
   function oTo(g, r) { const M = muc(g, r, OT); if (!M.co) return M.ban ? -1 : 0; const p = mot(M, M.G), v = p.indexOf(Math.max(...p)); return v > 0 && p[v] > .75 ? v : -1; }
+  // ---- ô Điểm số của giám khảo ----
+  // chỉ giữ nét mực đỏ nên khung in đen không lẫn vào, chữ lố ra ngoài khung một chút vẫn lấy được; không có mực đỏ thì đọc như mực thường
+  function mucDo(g, r, b) {
+    const n = 5, le = 1.6, w = Math.round((b.w + le) * n), h = Math.round((b.h + 2 * le) * n), f = 1 / QR.c, ux = [(r.b.x - r.a.x) * f, (r.b.y - r.a.y) * f], uy = [(r.d.x - r.a.x) * f, (r.d.y - r.a.y) * f], W0 = g.canvas.width, H0 = g.canvas.height, P = (i, j) => { const X = b.x - le + (i + .5) / n - QR.x, Y = b.y - le + (j + .5) / n - QR.y; return [r.a.x + X * ux[0] + Y * uy[0], r.a.y + X * ux[1] + Y * uy[1]]; };
+    const Q = [P(0, 0), P(w, 0), P(0, h), P(w, h)], x0 = Math.max(0, Math.floor(Math.min(...Q.map(v => v[0]))) - 2), y0 = Math.max(0, Math.floor(Math.min(...Q.map(v => v[1]))) - 2), cw = Math.min(W0 - x0, Math.ceil(Math.max(...Q.map(v => v[0]))) - x0 + 3), ch = Math.min(H0 - y0, Math.ceil(Math.max(...Q.map(v => v[1]))) - y0 + 3), D = g.getImageData(x0, y0, cw, ch).data, X = new Float32Array(w * h), C = new Uint8Array(w * h);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const [x, y] = P(i, j), u = Math.min(cw - 2, Math.max(0, x - x0)), v = Math.min(ch - 2, Math.max(0, y - y0)), a = u | 0, c = v | 0, e = u - a, q = v - c; let R = 0, G = 0, B = 0; for (const [s, t, k] of [[0, 0, (1 - e) * (1 - q)], [1, 0, e * (1 - q)], [0, 1, (1 - e) * q], [1, 1, e * q]]) { const o = ((c + t) * cw + a + s) * 4; R += D[o] * k; G += D[o + 1] * k; B += D[o + 2] * k; } X[j * w + i] = R * .15 + G * .5 + B * .35; C[j * w + i] = R - (G + B) / 2 > 34 ? 1 : 0; }
+    let n1 = 0; for (const v of C) n1 += v; if (n1 < 30) return null;
+    const S = Float32Array.from(X).sort(), nen = S[S.length * .8 | 0], A = new Float32Array(w * h).fill(nen); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { let co = 0; for (let a = -1; a < 2 && !co; a++) for (let c = -1; c < 2; c++) { const I = i + a, J = j + c; if (I >= 0 && J >= 0 && I < w && J < h && C[J * w + I]) { co = 1; break; } } if (co) A[j * w + i] = X[j * w + i]; }
+    const nhan = new Int32Array(w * h).fill(-1), K = [], ng = nen - 30; for (let s = 0; s < A.length; s++) if (C[s] && A[s] < ng && nhan[s] < 0) { const q = [s], k = { id: K.length, n: 0, x0: w, x1: 0, y0: h, y1: 0 }; nhan[s] = k.id; while (q.length) { const o = q.pop(), i = o % w, j = o / w | 0; k.n++; k.x0 = Math.min(k.x0, i); k.x1 = Math.max(k.x1, i); k.y0 = Math.min(k.y0, j); k.y1 = Math.max(k.y1, j); for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) { const I = i + a, J = j + c, z = J * w + I; if (I >= 0 && J >= 0 && I < w && J < h && nhan[z] < 0 && A[z] < ng) { nhan[z] = k.id; q.push(z); } } } K.push(k); }
+    const m = le * n, G = K.filter(k => { const x = (k.x0 + k.x1) / 2, y = (k.y0 + k.y1) / 2; return k.n >= 8 && x > m && x < w - 3 && y > m && y < h - m; }); return { A, w, h, nen, ng, nhan, G, co: G.some(k => k.y1 - k.y0 > h * .14), tran: G.some(k => k.x1 > w - 2) };
+  }
+  // trả {P: xác suất từng chữ số, phay: số chữ số trước dấu phẩy hoặc 0, ng}, null là ô trống
+  function oDiem(g, r) {
+    let M = mucDo(g, r, OD); if (!M) M = muc(g, r, OD); if (!M.co) return M.G.length ? { A: [], ng: 1 } : null; const cao0 = Math.max(...M.G.map(k => k.y1 - k.y0 + 1)), lon = M.G.filter(k => k.y1 - k.y0 + 1 > cao0 * .55), rx = k => (k.x0 + k.x1) / 2, F = [], L = []; let ng = M.tran ? 1 : 0;
+    for (const k of M.G) { if (lon.includes(k) && k.y1 - k.y0 + 1 > cao0 * .7) { L.push(k); continue; } const a = lon.filter(x => x !== k).sort((x, y) => Math.abs(rx(x) - rx(k)) - Math.abs(rx(y) - rx(k)))[0]; if (a && k.y0 > a.y0 + (a.y1 - a.y0) * .5 && Math.max(a.x0, k.x0) - Math.min(a.x1, k.x1) > -3) F.push(k); else L.push(k); }
+    let N = L.map(k => ({ L: [k], x0: k.x0, x1: k.x1, y0: k.y0, y1: k.y1 })); const gop = (a, b) => { a.L.push(...b.L); a.x0 = Math.min(a.x0, b.x0); a.x1 = Math.max(a.x1, b.x1); a.y0 = Math.min(a.y0, b.y0); a.y1 = Math.max(a.y1, b.y1); N.splice(N.indexOf(b), 1); }, cach = (a, b) => Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1);
+    for (let doi = 1; doi;) { doi = 0; N.sort((a, b) => a.x0 - b.x0); for (let i = 0; i + 1 < N.length; i++) { const a = N[i], b = N[i + 1]; if (-cach(a, b) > .3 * Math.min(a.x1 - a.x0 + 1, b.x1 - b.x0 + 1)) { gop(a, b); doi = 1; break; } } }
+    for (const a of [...N]) if (N.length > 1 && a.y1 - a.y0 + 1 < cao0 * .42 && N.includes(a)) { const b = N.filter(x => x !== a).sort((x, y) => cach(x, a) - cach(y, a))[0]; if (cach(a, b) < cao0 * .2) gop(b, a); else { N.splice(N.indexOf(a), 1); ng = 1; } }
+    N.sort((a, b) => a.x0 - b.x0); const f = F.length ? rx(F.sort((a, b) => b.n - a.n)[0]) : 0, gon = p => [...p].map(v => +v.toFixed(4)), tach = a => { const id = new Set(a.L.map(k => k.id)), rg = a.x1 - a.x0 + 1; let v = 0, it = 1e9; for (let x = a.x0 + (rg * .28 | 0); x < a.x0 + rg * .72; x++) { let s = 0; for (let y = a.y0; y <= a.y1; y++) if (id.has(M.nhan[y * M.w + x])) s++; if (s < it) { it = s; v = x; } } return v; };
+    // vài cách tách để so: nguyên cụm, tách cụm rộng làm đôi, coi cụm thấp nhỏ là dấu phẩy
+    const Q = N.map(a => ({ a, p: gon(mot(M, a.L)), rong: (a.x1 - a.x0 + 1) / (a.y1 - a.y0 + 1), thap: a.y1 - a.y0 + 1 < cao0 * .72 })), A = [], them = (D, phat, fx) => { const P = D.map(d => d[0]), n = fx ? D.filter(d => d[1] < fx + 3).length : 0; A.push({ P, phay: n && n < P.length ? n : 0, f: phat }); }, coBan = Q.map(q => [q.p, q.a.x1]);
+    them(coBan, 0, f); Q.forEach((q, k) => { if (q.rong > .85) { const v = tach(q.a), D = [...coBan]; D.splice(k, 1, [gon(mot(M, q.a.L, q.a.x0, v)), v], [gon(mot(M, q.a.L, v + 1, q.a.x1)), q.a.x1]); them(D, q.rong > 1.35 ? 0 : 2.5, f); A[0].f = Math.max(A[0].f, q.rong > 1.35 ? 2.5 : 0); } if (!f && q.thap && k && k < Q.length - 1) { const D = coBan.filter((_, z) => z !== k); them(D, 2, rx(q.a)); } });
+    return { A, ng };
+  }
+  // chọn điểm hợp lệ gần nhất. mx: điểm tối đa, buoc: mức chia nhỏ tính theo phần trăm điểm (25, 10, 5, 1)
+  const NGD = [4, -1.5], VD = {}; function dsDiem(mx, buoc) { const k = mx + '|' + buoc; if (VD[k]) return VD[k]; const L = []; for (let v = 0; v <= Math.round(mx * 100); v += buoc) { const a = String(v / 100 | 0), b = String(v % 100).padStart(2, '0'), T = v % 100 ? (v % 10 ? [b] : [b[0], b]) : ['', '0', '00']; for (const x of T) L.push([v, a + x, a.length]); } return VD[k] = L; }
+  function docDiem(o, mx, buoc = 1) {
+    if (!o) return { v: null, ng: 'chưa thấy điểm trong ô' }; const H = o.A.map(h => ({ ...h, l: h.P.map(p => p.map(lg)) }));
+    const nhat = b => { const M = new Map(); for (const h of H) { const n = h.P.length; for (const [v, s, a] of dsDiem(mx, b)) { if (s.length !== n) continue; let d = -h.f - (h.phay && h.phay !== a ? 3 : 0); for (let i = 0; i < n; i++) d += h.l[i][+s[i]]; if (!(M.get(v) >= d)) M.set(v, d); } } return [...M].sort((x, y) => y[1] - x[1]); };
+    const A = nhat(buoc); if (!A.length) return { v: null, ng: 'không đọc được điểm' }; const [v, d] = A[0], cach = d - (A[1]?.[1] ?? -99), tu = buoc > 1 ? nhat(1)[0][1] : d; if (d < -7) return { v: null, ng: 'không đọc được điểm' };
+    return { v: v / 100, ng: o.ng || cach < NGD[0] || d < NGD[1] ? 'số khó đọc' : tu - d > 2 ? 'không đúng mức chia nhỏ' : '' };
+  }
   function coMuc(c) { // đếm số ô nhỏ có nét viết, bỏ mép giấy và dòng kẻ nhạt
     const w = 310, h = Math.round(w * c.height / c.width), k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h); const D = g.getImageData(0, 0, w, h).data, S = new Set(), X = w * .05 | 0, Y = h * .03 | 0;
     for (let y = Y; y < h - Y; y++) for (let x = X; x < w - X; x++) { const o = (y * w + x) * 4, r = D[o], a = D[o + 1], b = D[o + 2]; if (r * .3 + a * .59 + b * .11 < 135 || r - a > 55 || b - r > 55) S.add((y >> 2) * 100 + (x >> 2)); } return S.size;
   }
+  const catO = (c, r, u, b) => { const k = document.createElement('canvas'); k.width = 210; k.height = 100; const e = k.getContext('2d'); e.fillStyle = '#fff'; e.fillRect(0, 0, 210, 100); e.scale(6 / u, 6 / u); const f = 1 / QR.c, X = b.x + b.w / 2 - QR.x, Y = b.y + b.h / 2 - QR.y, cx = r.a.x + X * (r.b.x - r.a.x) * f + Y * (r.d.x - r.a.x) * f, cy = r.a.y + X * (r.b.y - r.a.y) * f + Y * (r.d.y - r.a.y) * f; e.drawImage(c, 17.5 * u - cx, 8.33 * u - cy); return k.toDataURL('image/jpeg', .8); };
   // c: ảnh một trang; trả về loại trang, ảnh đã xoay đúng chiều, xác suất số thứ tự
   function doc(c, quay) {
     let g = c.getContext('2d', { willReadFrequently: true }), r = timVuong(g, c.width, c.height) || timQr(g, c.width, c.height);
@@ -84,7 +117,7 @@
     if (!r) return { l: '', c, trong: coMuc(c) < 8 };
     if (r.t === 'SGT2') { const m = Math.hypot(r.b.x - r.a.x, r.b.y - r.a.y), k = document.createElement('canvas'); k.width = c.width; k.height = c.height; const e = k.getContext('2d'); e.drawImage(c, 0, 0); e.fillStyle = '#fff'; if (r.v) { const u = m / QR.c; for (const z of r.v) e.fillRect(z.x - VC * u, z.y - VC * u, VC * 2 * u, VC * 2 * u); } else e.fillRect(r.a.x - m * .3, r.a.y - m * .3, m * 1.6, m * 1.6); return { l: 'sau', c, quay: goc, trong: coMuc(k) < 8 }; }
     const u = Math.hypot(r.b.x - r.a.x, r.b.y - r.a.y) / QR.c, k = document.createElement('canvas'); k.width = 258; k.height = 90; const e = k.getContext('2d'); e.fillStyle = '#fff'; e.fillRect(0, 0, 258, 90); e.scale(6 / u, 6 / u); e.drawImage(c, -(r.a.x + (OS.x - QR.x - 2) * u), -(r.a.y + (OS.y - QR.y - 1) * u));
-    return { l: 'truoc', c, quay: goc, P: oStt(g, r), to: oTo(g, r), cat: k.toDataURL('image/jpeg', .75) };
+    return { l: 'truoc', c, quay: goc, P: oStt(g, r), to: oTo(g, r), dr: oDiem(g, r), dc: catO(c, r, u, OD), cat: k.toDataURL('image/jpeg', .75) };
   }
   // ---- ghép số thứ tự cho cả phách ----
   const NG = [3, -1.1], lg = v => Math.log(Math.max(1e-4, v));
@@ -108,5 +141,5 @@
     for (const [i, g] of M) { const T = g.L.map(y => y.to || 0); g.L = g.L.map((y, k) => [y, k]).sort((a, b) => (a[0].to > 0 ? a[0].to : 99) - (b[0].to > 0 ? b[0].to : 99) || a[1] - b[1]).map(v => v[0]); if (!i || g.L.every(y => y.ok)) continue; const max = Math.max(...T), D = T.filter(v => v > 0), trung = D.find((v, k) => D.indexOf(v) !== k), thieu = []; for (let v = 1; v <= max; v++) if (!D.includes(v)) thieu.push(v); g.loi = trung ? `có hai tờ ${trung} cùng số ${i}` : T.length > 1 && T.some(v => v <= 0) ? 'chưa rõ thứ tự các tờ' : max > 1 && thieu.length ? 'thiếu tờ ' + thieu.join(', ') : T.length === 1 && T[0] < 0 ? '' : ''; }
     return M;
   }
-  root.BL = { ma, toQr, truoc, sau, doc, xep, gopTo, MM, NG };
+  root.BL = { ma, toQr, truoc, sau, doc, xep, gopTo, docDiem, NGD, MM, NG };
 })(typeof window === 'undefined' ? globalThis : window);
