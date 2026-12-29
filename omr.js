@@ -67,7 +67,8 @@
     return (x, y) => { const d = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / d, (h[3] * x + h[4] * y + h[5]) / d]; };
   }
 
-  function doc(g, w, h) { // g: ảnh xám Uint8, trả về kết quả đọc
+  function doc(g, w, h, nhanh) { // nhanh: soi camera, ảnh khó thì trả về ngay cho khung hình sau
+    // g: ảnh xám Uint8, trả về kết quả đọc
     const T = 32, tw = Math.ceil(w / T), th = Math.ceil(h / T), wh = new Float32Array(tw * th);
     for (let ty = 0; ty < th; ty++) for (let tx = 0; tx < tw; tx++) {
       const hs = new Uint32Array(256); let n = 0;
@@ -135,12 +136,14 @@
       const them = GOCB[0].map((_, z) => GOCB[0][z] + GOCB[2][z] - GOCB[1][z] - GOCB[3][z]);
       for (let i = 0; i < 4; i++) for (const p of goc[(i + 1) % 4].slice(0, 2)) for (const q of goc[(i + 3) % 4].slice(0, 2)) for (const r of goc[(i + 2) % 4].slice(0, 2)) G[i].push([p[0] + q[0] - r[0], p[1] + q[1] - r[1], 1]);
       let tot = null, hai = null; const UV = [];
-      for (const p of G[0]) for (const q of G[1]) for (const r of G[2]) for (const s of G[3]) {
-        const c = [p, q, r, s]; if (c.filter(x => x[2]).length > 1) continue;
-        if (Math.hypot(p[0] + r[0] - q[0] - s[0], p[1] + r[1] - q[1] - s[1]) > .03 * S) continue;
-        const n = Math.hypot(q[0] - p[0], q[1] - p[1]), d = Math.hypot(s[0] - p[0], s[1] - p[1]), t = Math.min(n, d) / Math.max(n, d); if (t < .64 || t > .75 || Math.max(n, d) < .6 * Math.max(w, h)) continue;
+      // chụp xiên bằng điện thoại thì 4 góc không còn là hình bình hành: chưa khớp mới nới rộng
+      for (const xien of [0, 1]) { if (xien && tot && tot.v >= .2) break; for (const p of G[0]) for (const q of G[1]) for (const r of G[2]) for (const s of G[3]) {
+        const c = [p, q, r, s]; if (c.filter(x => x[2]).length > (xien ? 0 : 1)) continue;
+        if (Math.hypot(p[0] + r[0] - q[0] - s[0], p[1] + r[1] - q[1] - s[1]) > (xien ? .16 : .03) * S) continue;
+        const n = Math.hypot(q[0] - p[0], q[1] - p[1]), d = Math.hypot(s[0] - p[0], s[1] - p[1]), t = Math.min(n, d) / Math.max(n, d); if (t < (xien ? .56 : .64) || t > (xien ? .84 : .75) || Math.max(n, d) < .6 * Math.max(w, h)) continue;
         for (let k = 0; k < 4; k++) { if ((k % 2 ? n / d : d / n) < 1) continue; const f = phep(GOCB, [0, 1, 2, 3].map(i => c[(i + k) % 4])); if (!f) continue; const v = vien(f, LAY, 0, 0); UV.push({ v, f, k }); if (!tot || v > tot.v) tot = { v, f, k }; }
-      }
+      } }
+      if (nhanh && (!tot || tot.v < .1)) return { loi: 'Chưa rõ', v: tot && tot.v };
       if (UV.length && tot.v < .2) { // phiếu cong: 4 góc đúng nhưng bên trong lệch, so từng hướng sau khi cho mỗi khối dịch rộng
         const V6 = VONG.filter((_, i) => i % 2 === 0), NG = ngoaiB(N), KT = ['s', '10', '12', '13', '24', '30', '35'].map(k => { const L = N.filter(n => n.kh === k).flatMap(n => n.o).filter((_, i) => i % 2 === 0), G = NG[k].filter((_, i) => i % 2 === 0); return [...L.map(q => [q[0], q[1], 1 / L.length]), ...G.map(q => [q[0], q[1], -.5 / G.length])]; }); let t2 = null; const HG = {};
         const dem = {}; for (const u of UV.sort((x, y) => y.v - x.v)) { if ((dem[u.k] = (dem[u.k] || 0) + 1) > 3) continue; const p0 = u.f(825, 1200), p1 = u.f(835, 1200), z = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 10; let s = 0;
@@ -154,7 +157,8 @@
       F = (x, y, k) => { const [u, v] = f0(x, y); return [u + D[k][0], v + D[k][1]]; };
       // giấy bị kéo lệch khi quét: phiếu cong, 4 góc đúng mà bên trong trượt cả ô. Dò rộng từng khối rồi nắn theo mặt cong
       const KS = Object.keys(KHOIB), vs = KS.map(k => DV[k]).sort((x, y) => x - y), giua = vs[vs.length >> 1];
-      if (vs[0] < .8 * giua || KS.some(k => Math.hypot(...D[k]) > 7 * tl)) {
+      const canCong = vs[0] < .8 * giua || KS.some(k => Math.hypot(...D[k]) > 7 * tl); if (canCong && nhanh) kho = true;
+      if (canCong && !nhanh) {
         const LK = {}, TAM = {}, NG = ngoaiB(N), V6 = VONG.filter((_, i) => i % 2 === 0); for (const k of KS) { const L = LK[k] = N.filter(n => n.kh === k).flatMap(n => n.o); TAM[k] = [L.reduce((s, o) => s + o[0], 0) / L.length, L.reduce((s, o) => s + o[1], 0) / L.length]; }
         const co = (x, y) => { const a = (x - 825) / 825, b = (y - 1200) / 1200; return [1, a, b, a * a, a * b, b * b, a * a * a, a * a * b, a * b * b, b * b * b]; }, PH = [.001, .001, .001, .01, .01, .01, .03, .03, .03, .03];
         let P = [new Array(10).fill(0), new Array(10).fill(0)]; const cong = (x, y) => { const c = co(x, y); return P.map(p => p.reduce((s, v, i) => s + v * c[i], 0)); }, G2 = (x, y) => { const [u, v] = f0(x, y), [a, b] = cong(x, y); return [u + a, v + b]; };
@@ -203,7 +207,7 @@
         F.tong = Math.max(tong, KS.reduce((s, k) => s + DV[k], 0));
       } else F.tong = KS.reduce((s, k) => s + DV[k], 0);
       F.D = D; F.v = tot.v; return { F, tl, tot }; };
-      bk = 9.5; let kq1 = giai(tot); if (hai) { const b = giai(hai); if (b.F.tong > kq1.F.tong) kq1 = b; } F = kq1.F; tl = kq1.tl; best = kq1.tot;
+      bk = 9.5; let kho = false, kq1 = giai(tot); if (kho) return { loi: 'Chưa rõ', v: tot.v }; if (hai) { const b = giai(hai); if (b.F.tong > kq1.F.tong) kq1 = b; } F = kq1.F; tl = kq1.tl; best = kq1.tot;
     }
 
     const tat = [];

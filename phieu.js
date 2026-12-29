@@ -10,7 +10,7 @@
     T(o.truong || '', W / 2, 92, 27, 600, 'center'); T('PHIẾU TRẢ LỜI TRẮC NGHIỆM', W / 2, 142, 42, 800, 'center'); T([o.ky, o.mon && 'Môn: ' + o.mon].filter(Boolean).join('   '), W / 2, 194, 25, 400, 'center');
     g.strokeStyle = '#1d1a26'; g.lineWidth = 2;
     const net = (nh, gt, x, y, x2) => { T(nh, x, y, 25, 600); g.font = `600 25px ${CHU}`; const a = x + g.measureText(nh).width + 12; if (gt) T(gt, a, y - 1, 27, 600); g.setLineDash([3, 6]); g.beginPath(); g.moveTo(a, y + 18); g.lineTo(x2, y + 18); g.stroke(); g.setLineDash([]); };
-    lamTron(g, 72, 236, 935, 296, 16); g.stroke(); net('Họ và tên:', o.ten, 100, 286, 980); net('Lớp:', o.lop, 100, 350, 480); net('Phòng thi:', o.phong, 510, 350, 980); net('Ngày thi:', '', 100, 414, 480); net('Chữ ký thí sinh:', '', 510, 414, 980); net('Giám thị 1:', '', 100, 484, 480); net('Giám thị 2:', '', 510, 484, 980);
+    lamTron(g, 72, 236, 935, 296, 16); g.stroke(); net('Họ và tên:', o.ten, 100, 290, 980); net('Lớp:', o.lop, 100, 362, 480); net('Phòng thi:', o.phong, 510, 362, 980); net('Ngày thi:', '', 100, 424, 480); net('Chữ ký thí sinh:', '', 510, 424, 980); net('Giám thị 1:', '', 100, 484, 480); net('Giám thị 2:', '', 510, 484, 980);
     lamTron(g, 72, 552, 935, 200, 16); g.fillStyle = '#f3f1f6'; g.fill(); T('Cách tô', 100, 584, 25, 800);
     ['Dùng bút chì, tô kín một ô cho mỗi câu. Muốn sửa thì tẩy thật sạch.', 'Tô 2 ô trong một câu là phạm quy, câu đó không được tính điểm.', 'Phần III: ghi đáp số từ cột đầu tiên, tô liền các cột, không bỏ cách cột.'].forEach((s, i) => T(s, 100, 624 + i * 40, 23));
     // SBD, mã đề

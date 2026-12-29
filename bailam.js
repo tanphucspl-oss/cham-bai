@@ -141,5 +141,5 @@
     for (const [i, g] of M) { const T = g.L.map(y => y.to || 0); g.L = g.L.map((y, k) => [y, k]).sort((a, b) => (a[0].to > 0 ? a[0].to : 99) - (b[0].to > 0 ? b[0].to : 99) || a[1] - b[1]).map(v => v[0]); if (!i || g.L.every(y => y.ok)) continue; const max = Math.max(...T), D = T.filter(v => v > 0), trung = D.find((v, k) => D.indexOf(v) !== k), thieu = []; for (let v = 1; v <= max; v++) if (!D.includes(v)) thieu.push(v); g.loi = trung ? `có hai tờ ${trung} cùng số ${i}` : T.length > 1 && T.some(v => v <= 0) ? 'chưa rõ thứ tự các tờ' : max > 1 && thieu.length ? 'thiếu tờ ' + thieu.join(', ') : T.length === 1 && T[0] < 0 ? '' : ''; }
     return M;
   }
-  root.BL = { ma, toQr, truoc, sau, doc, xep, gopTo, docDiem, NGD, MM, NG };
+  root.BL = { hung, ma, toQr, truoc, sau, doc, xep, gopTo, docDiem, NGD, MM, NG };
 })(typeof window === 'undefined' ? globalThis : window);
