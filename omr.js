@@ -21,8 +21,8 @@
     [180.3, 423.9, 667.6, 911.5, 1155.3, 1398.9].forEach((x0, q) => {
       for (let c = 0; c < 4; c++) {
         const x = x0 + 35.7 * c, o = day(10, 1808.7, 35.67).map((y, v) => [x, y, '' + v]);
-        if (c === 0) o.push([x, 1737.9, '-']);
-        if (c === 1 || c === 2) o.push([x, 1773.5, ',']);
+        if (c === 0) o.unshift([x, 1737.9, '-']);
+        if (c === 1 || c === 2) o.unshift([x, 1773.5, ',']);
         g.push({ k: '3.' + (q + 1) + '#' + c, o });
       }
     });
@@ -86,7 +86,7 @@
     // tìm ô vuông đen
     const B = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (g[y * w + x] < .55 * W[(y / T | 0) * tw + (x / T | 0)]) B[y * w + x] = 1;
-    const S = Math.min(w, h), lon = [], st = new Int32Array(w * h);
+    const S = Math.min(w, h), lon = [], nhoV = [], st = new Int32Array(w * h);
     for (let i0 = 0; i0 < w * h; i0++) if (B[i0] === 1) {
       let sp = 0, n = 0, a = w, b = 0, c = h, d = 0, sx = 0, sy = 0; st[sp++] = i0; B[i0] = 2;
       while (sp) {
@@ -96,6 +96,7 @@
         if (y > 0 && B[i - w] === 1) { B[i - w] = 2; st[sp++] = i - w; } if (y < h - 1 && B[i + w] === 1) { B[i + w] = 2; st[sp++] = i + w; }
       }
       const bw = b - a + 1, bh = d - c + 1, ti = Math.max(bw, bh) / S;
+      if (ti > .006 && ti < .024 && bw / bh > .66 && bw / bh < 1.5 && n > .66 * bw * bh) nhoV.push([sx / n, sy / n, Math.sqrt(n)]);
       if (ti > .014 && ti < .04 && bw / bh > .7 && bw / bh < 1.43 && n > .72 * bw * bh) lon.push([sx / n, sy / n]);
     }
     const goc = [[0, 0], [w, 0], [w, h], [0, h]].map(([cx, cy]) => lon.filter(p => Math.abs(p[0] - cx) < w * .35 && Math.abs(p[1] - cy) < h * .35)
@@ -109,8 +110,23 @@
         const v = diem(f, NHO); if (!best || v > best.v) best = { v, f, k };
       }
     }
-    let nhom, F, tl, rong = true, bk = 8;
-    if (best && best.v >= .7) {
+    let nhom, F, tl, rong = true, bk = 8, mauA = false;
+    // mẫu có các ô vuông nhỏ giữa trang (QM 2025, CV 1239): bám từng ô vuông nên giấy cong, chụp xiên vẫn đúng chỗ
+    const A1 = (() => { let b = null; const thu = new Set(), GG = goc.map(g => g.slice(0, 3)); for (const p of GG[0]) for (const q of GG[1]) for (const r of GG[2]) for (const s of GG[3]) { const c = [p, q, r, s]; if (new Set(c.map(x => x.join())).size < 4) continue; for (let k = 0; k < 4; k++) { const f = phep(GOC, [0, 1, 2, 3].map(i => c[(i + k) % 4])); if (!f) continue; const a0 = f(825, 1200), a1 = f(835, 1200), a2 = f(825, 1210), z = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / 10, z2 = Math.hypot(a2[0] - a0[0], a2[1] - a0[1]) / 10; if (z / z2 > 1.5 || z2 / z > 1.5) continue;
+        const tim1 = ([x, y]) => { const [u, v] = f(x, y); let m = null, d = 46 * z; for (const o of nhoV) { const e = Math.hypot(o[0] - u, o[1] - v); if (e < d && o[2] > 14 * z && o[2] < 32 * z) { d = e; m = o; } } return m && [x, y, m[0] - u, m[1] - v]; };
+        const M = NHO.map(tim1).filter(Boolean), v = M.length / NHO.length; if (v < .72 || b && v <= b.v) continue; const t8 = [[1097, 270.5], [1097, 744.5]].map(tim1).filter(Boolean), t6 = [[1156, 270.5], [1156, 744.5]].map(tim1).filter(Boolean); b = { v, f, k, M, z, t8, t6 }; } } return b; })();
+    if (A1) {
+      mauA = true; best = A1; const f0 = A1.f, L8 = t => t.reduce((s, m) => s + Math.abs(m[2]), 0); tl = A1.z; rong = A1.t8.length !== A1.t6.length ? A1.t8.length > A1.t6.length : L8(A1.t8) <= L8(A1.t6); nhom = mau(rong ? 8 : 6, rong ? 4 : 3); bk = 9;
+      const M = A1.M.concat(rong ? A1.t8 : A1.t6, GOC.map(g => [...g, 0, 0])), co = (x, y) => { const a = (x - 825) / 825, b = (y - 1200) / 1200; return [1, a, b, a * a, a * b, b * b, a * a * a, a * a * b, a * b * b, b * b * b]; }, PH = [.001, .001, .001, .02, .02, .02, .1, .1, .1, .1]; let P, W1 = M.map(() => 1);
+      for (let l = 0; l < 4; l++) { const n = 10, A = Array.from({ length: n }, (_, i) => { const r = new Float64Array(n + 2); r[i] = PH[i]; return r; }); M.forEach(([x, y, u, v], q) => { const c = co(x, y); for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) A[i][j] += W1[q] * c[i] * c[j]; A[i][n] += W1[q] * c[i] * u; A[i][n + 1] += W1[q] * c[i] * v; } });
+        for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < n + 2; k++) A[r][k] -= f * A[c][k]; } } P = [0, 1].map(z => A.map((r, i) => r[n + z] / r[i]));
+        W1 = M.map(([x, y, u, v]) => { const c = co(x, y), a = P.map(p => p.reduce((s, t, i) => s + t * c[i], 0)); return 1 / (1 + (Math.hypot(a[0] - u, a[1] - v) / tl / 7) ** 4); }); }
+      const G = (x, y) => { const [u, v] = f0(x, y), c = co(x, y); return [u + P[0].reduce((s, t, i) => s + t * c[i], 0), v + P[1].reduce((s, t, i) => s + t * c[i], 0)]; };
+      // từng khối ô tròn dịch nhẹ cho khớp viền in
+      const KH = {}, VONG = day(12, 0, Math.PI / 6).map(a => [Math.cos(a), Math.sin(a)]); for (const n of nhom) { n.kh = /[sm]/.test(n.k[0]) ? n.k[0] : n.k[0] === '1' ? '1' + ((n.k.slice(2) - 1) / 10 | 0) : n.k[0] + n.k[2]; (KH[n.kh] ??= []).push(...n.o); }
+      const D = {}; for (const k in KH) { const V = [], N = []; for (const [x, y] of KH[k]) for (const [c, d] of VONG) { V.push(G(x + 13 * c, y + 13 * d)); N.push(G(x + 17.5 * c, y + 17.5 * d)); } const diemK = (dx, dy) => { let s = 0; for (let i = 0; i < V.length; i++) s += Math.min(.6, toi(V[i][0] + dx, V[i][1] + dy)) - Math.min(.6, toi(N[i][0] + dx, N[i][1] + dy)); return s / V.length; }; let b = { v: -9, x: 0, y: 0 }; for (const [buoc, tam] of [[2.5, 4], [.8, 2]]) { const x0 = b.x, y0 = b.y; for (let y = -tam; y <= tam; y++) for (let x = -tam; x <= tam; x++) { const dx = x0 + x * buoc * tl, dy = y0 + y * buoc * tl, v = diemK(dx, dy) - .002 * Math.hypot(dx, dy) / tl; if (v > b.v) b = { v, x: dx, y: dy }; } } D[k] = [b.x, b.y]; }
+      F = (x, y, k) => { const [u, v] = G(x, y), d = k && D[k]; return d ? [u + d[0], v + d[1]] : [u, v]; }; F.tong = 1; F.v = A1.v;
+    } else if (best && best.v >= .7) {
 
     // nắn lại theo các ô định vị nhỏ
     const f0 = best.f, p0 = f0(825, 1200), p1 = f0(835, 1200); tl = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 10;
@@ -144,7 +160,7 @@
         for (let k = 0; k < 4; k++) { if ((k % 2 ? n / d : d / n) < 1) continue; const f = phep(GOCB, [0, 1, 2, 3].map(i => c[(i + k) % 4])); if (!f) continue; const v = vien(f, LAY, 0, 0); UV.push({ v, f, k }); if (!tot || v > tot.v) tot = { v, f, k }; }
       } }
       if (nhanh && (!tot || tot.v < .1)) return { loi: 'Chưa rõ', v: tot && tot.v };
-      if (UV.length && tot.v < .2) { // phiếu cong: 4 góc đúng nhưng bên trong lệch, so từng hướng sau khi cho mỗi khối dịch rộng
+      if (!nhanh && UV.length && tot.v < .2) { // phiếu cong: 4 góc đúng nhưng bên trong lệch, so từng hướng sau khi cho mỗi khối dịch rộng
         const V6 = VONG.filter((_, i) => i % 2 === 0), NG = ngoaiB(N), KT = ['s', '10', '12', '13', '24', '30', '35'].map(k => { const L = N.filter(n => n.kh === k).flatMap(n => n.o).filter((_, i) => i % 2 === 0), G = NG[k].filter((_, i) => i % 2 === 0); return [...L.map(q => [q[0], q[1], 1 / L.length]), ...G.map(q => [q[0], q[1], -.5 / G.length])]; }); let t2 = null; const HG = {};
         const dem = {}; for (const u of UV.sort((x, y) => y.v - x.v)) { if ((dem[u.k] = (dem[u.k] || 0) + 1) > 3) continue; const p0 = u.f(825, 1200), p1 = u.f(835, 1200), z = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 10; let s = 0;
           for (const L of KT) { const Q = L.map(([x, y, w]) => [...u.f(x, y), w]); let m = -1; for (let dy = -78; dy <= 78; dy += 6) for (let dx = -78; dx <= 78; dx += 6) { let v = 0; for (const [a, b, w] of Q) for (const [c, d] of V6) v += w * (Math.min(.6, toi(a + (14 * c + dx) * z, b + (14 * d + dy) * z)) - Math.min(.6, toi(a + (18.5 * c + dx) * z, b + (18.5 * d + dy) * z))); m = Math.max(m, v / 6); } s += m / KT.length; }
@@ -239,7 +255,7 @@
     for (let q = 1; q <= 40; q++) a1 += kq['1.' + q] || '.';
     for (let q = 1; q <= 8; q++) for (const y of 'abcd') a2 += kq['2.' + q + y] || '.';
     for (let q = 1; q <= 6; q++) a3.push([0, 1, 2, 3].map(c => kq['3.' + q + '#' + c] || '_').join('').replace(/_+$/, '')); // _ là cột bỏ trống giữa chừng, không được tính
-    return { sbd: noi('s', rong ? 8 : 6), ma: noi('m', rong ? 4 : 3), a1, a2, a3, nghi: [...new Set(nghi.map(k => k.split('#')[0]))], cham, xoay: best.k, cong: F.cong || 0, tong: F.tong || 0, kem: [...new Set((F.kem || []).map(k => k[0]))].filter(k => /[123]/.test(k)).join(''), D: F.D, v: F.v, nen, F1, ng, tho: Object.fromEntries(nhom.map(n => [n.k, n.o.map(o => +o[3].toFixed(2))])), vt: Object.fromEntries(nhom.map(n => [n.k, n.o.map(o => [Math.round(o[4]), Math.round(o[5])])])) };
+    return { ...(mauA ? { mau: 'A', rong, F: (x, y) => F(x, y) } : {}), sbd: noi('s', rong ? 8 : 6), ma: noi('m', rong ? 4 : 3), a1, a2, a3, nghi: [...new Set(nghi.map(k => k.split('#')[0]))], cham, xoay: best.k, cong: F.cong || 0, tong: F.tong || 0, kem: [...new Set((F.kem || []).map(k => k[0]))].filter(k => /[123]/.test(k)).join(''), D: F.D, v: F.v, nen, F1, ng, tho: Object.fromEntries(nhom.map(n => [n.k, n.o.map(o => +o[3].toFixed(2))])), vt: Object.fromEntries(nhom.map(n => [n.k, n.o.map(o => [Math.round(o[4]), Math.round(o[5])])])) };
   }
 
   // ---- chấm điểm ----
