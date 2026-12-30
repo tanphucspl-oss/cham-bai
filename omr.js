@@ -223,7 +223,7 @@
         F.tong = Math.max(tong, KS.reduce((s, k) => s + DV[k], 0));
       } else F.tong = KS.reduce((s, k) => s + DV[k], 0);
       F.D = D; F.v = tot.v; return { F, tl, tot }; };
-      bk = 9.5; let kho = false, kq1 = giai(tot); if (kho) return { loi: 'Chưa rõ', v: tot.v }; if (hai) { const b = giai(hai); if (b.F.tong > kq1.F.tong) kq1 = b; } F = kq1.F; tl = kq1.tl; best = kq1.tot;
+      if (tot.v < .11) return { loi: 'Không nhận ra mẫu phiếu', v: tot.v }; bk = 9.5; let kho = false, kq1 = giai(tot); if (kho) return { loi: 'Chưa rõ', v: tot.v }; if (hai) { const b = giai(hai); if (b.F.tong > kq1.F.tong) kq1 = b; } F = kq1.F; tl = kq1.tl; best = kq1.tot;
     }
 
     const tat = [];

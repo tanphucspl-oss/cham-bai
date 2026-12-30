@@ -34,7 +34,7 @@
       }
     } catch (e) { return null; }
     const L = Object.entries(ma); if (!L.length || !D[1] && !D[2] && !D[3]) return null;
-    const d0 = L[0][1]; if (L.some(([, x]) => x.a1.length !== d0.a1.length || x.a2.length !== d0.a2.length || x.a3.length !== d0.a3.length) || d0.a2.length % 4 || d0.a1.length > 40 || d0.a2.length > 32 || d0.a3.length > 6) return null;
+    const d0 = L[0][1]; if (L.some(([, x]) => x.a1.length !== d0.a1.length || x.a2.length !== d0.a2.length || x.a3.length !== d0.a3.length) || d0.a2.length % 4 || d0.a1.length > 120 || d0.a2.length > 32 || d0.a3.length > 8) return null;
     const moi = (p, n) => !n ? 0 : D[p]?.mc ?? (D[p]?.tong ? D[p].tong / n : null), n2 = d0.a2.length / 4;
     const c = { d1: moi(1, d0.a1.length), s2: n2 ? D[2]?.y || (D[2]?.tong ? [.1, .25, .5, 1].map(v => v * D[2].tong / n2) : null) : [.1, .25, .5, 1], d3: moi(3, d0.a3.length), tl: D[4]?.tong || 0, r: {} };
     if (c.d1 === null || c.d3 === null || !c.s2 || D[4] && !D[4].tong) return null;
@@ -114,7 +114,7 @@
   function deGach(t) {
     const ma = {}; let m = (t.slice(0, 3000).match(/mã\s*đề(?:\s*thi)?\s*(?:số)?\s*[:.]?\s*(\d{2,4})/i) || [])[1] || '?', cau = 0, a = {};
     for (const l of t.split('\n')) for (const v of l.matchAll(/(?:câu|question)\s*(\d{1,2})\s*[.:)]?|\[\[\s*([A-D])\s*[.)]?\s*[^\]]*\]\]/gi)) { if (v[1]) { if (+v[1] <= cau && Object.keys(a).length) { if (+v[1] === 1) break; } cau = +v[1]; } else if (cau && !a[cau]) a[cau] = v[2].toUpperCase(); }
-    const n = Math.max(0, ...Object.keys(a).map(Number)), co = Object.keys(a).length; if (co < 5 || n > 40 || co < n * .6) return null;
+    const n = Math.max(0, ...Object.keys(a).map(Number)), co = Object.keys(a).length; if (co < 5 || n > 120 || co < n * .6) return null;
     ma[m] = { a1: Array.from({ length: n }, (_, i) => a[i + 1] || '?').join(''), a2: '', a3: [] }; const q = phanPhoi(t, n, 0, 0); ma[m].c = q.c;
     return { ...monKhoi(t), ma, thieu: q.thieu, luuY: ['Đọc từ phương án được gạch chân hoặc tô màu trong đề, mới có phần I. Thầy cô kiểm tra và gõ thêm phần II, III nếu có.'], cach: 'bảng' };
   }
@@ -165,7 +165,7 @@
     const n1 = Math.max(...L.map(x => x[1].a1.length)), n2 = Math.max(...L.map(x => x[1].a2.length)), n3 = Math.max(...L.map(x => x[1].a3.length));
     const lech = L.filter(([, x]) => x.a1.length !== n1 || x.a2.length !== n2 || x.a3.length !== n3).map(x => x[0]); if (lech.length) luuY.push(`Mã ${lech.join(', ')} có số câu khác các mã còn lại, thầy cô xem lại các ô bên dưới.`);
     if (la.length) luuY.push(`Chưa hiểu ${la.length} ô: ${la.slice(0, 4).join('; ')}.`);
-    for (const [m, x] of L) { if (x.a2.length % 4) { luuY.push(`Mã ${m}: phần II thiếu ý.`); x.a2 = x.a2.padEnd(Math.ceil(x.a2.length / 4) * 4, '?'); } if (x.a1.length > 40 || x.a2.length > 32 || x.a3.length > 6) luuY.push(`Mã ${m}: số câu nhiều hơn phiếu trả lời, phần dư bị bỏ.`); x.a1 = x.a1.slice(0, 40); x.a2 = x.a2.slice(0, 32); x.a3 = x.a3.slice(0, 6); }
+    for (const [m, x] of L) { if (x.a2.length % 4) { luuY.push(`Mã ${m}: phần II thiếu ý.`); x.a2 = x.a2.padEnd(Math.ceil(x.a2.length / 4) * 4, '?'); } if (x.a1.length > 120 || x.a2.length > 32 || x.a3.length > 8) luuY.push(`Mã ${m}: số câu nhiều hơn phiếu trả lời, phần dư bị bỏ.`); x.a1 = x.a1.slice(0, 120); x.a2 = x.a2.slice(0, 32); x.a3 = x.a3.slice(0, 8); }
     const q = phanPhoi(t, n1, Math.ceil(n2 / 4), n3); for (const [, x] of L) x.c = structuredClone(q.c);
     luuY.push(...q.ghi); if (q.thieu.length) luuY.push(`File không ghi điểm phần ${q.thieu.join(', ')}, app đang để mức thường dùng. Thầy cô kiểm tra các ô điểm bên dưới.`);
     return { ...monKhoi(t), ma, thieu: q.thieu, luuY, cach: 'bảng' };
@@ -210,11 +210,11 @@ Quy ước:
       let m = String(x.ma ?? '').replace(/\D/g, '').slice(0, 4) || '?'; const a1 = String(x.phan1 || '').toUpperCase().replace(/[^ABCDX?]/g, '');
       const c2 = (Array.isArray(x.phan2) ? x.phan2 : []).map(s => String(s).toUpperCase().replace(/Đ/g, 'D').replace(/[^DSX?]/g, '').padEnd(4, '?').slice(0, 4)), a3 = (Array.isArray(x.phan3) ? x.phan3 : []).map(s => String(s).trim() || '?'), d = x.diem || {};
       if (!a1 && !c2.length && !a3.length && !n0(d.tuLuan)) continue; if (ma[m]) { luuY.push('Mã đề ' + m + ' xuất hiện hai lần, chỉ lấy lần đầu'); continue; }
-      if (a1.length > 40 || c2.length > 8 || a3.length > 6) luuY.push('Mã ' + m + ': số câu nhiều hơn phiếu trả lời, phần dư bị bỏ');
+      if (a1.length > 120 || c2.length > 8 || a3.length > 8) luuY.push('Mã ' + m + ': số câu nhiều hơn phiếu trả lời, phần dư bị bỏ');
       const s2 = Array.isArray(d.phan2) && d.phan2.length === 4 && d.phan2.every(v => n0(v) !== null) ? d.phan2 : null, r = {};
       for (const [k, v] of Object.entries(d.rieng || {})) if (/^[13]\.\d+$/.test(k) && n0(v) !== null) r[k] = v;
       const thieu = []; if (a1 && n0(d.phan1) === null) thieu.push('I'); if (c2.length && !s2) thieu.push('II'); if (a3.length && n0(d.phan3) === null) thieu.push('III'); if (thieu.length) luuY.push(`Mã ${m}: tài liệu không ghi điểm phần ${thieu.join(', ')}, đang để mức thông dụng`);
-      ma[m] = { a1: a1.slice(0, 40), a2: c2.slice(0, 8).join(''), a3: a3.slice(0, 6), c: { d1: n0(d.phan1) ?? .25, s2: s2 || [.1, .25, .5, 1], d3: n0(d.phan3) ?? .5, tl: n0(d.tuLuan) ?? 0, r } };
+      ma[m] = { a1: a1.slice(0, 120), a2: c2.slice(0, 8).join(''), a3: a3.slice(0, 8), c: { d1: n0(d.phan1) ?? .25, s2: s2 || [.1, .25, .5, 1], d3: n0(d.phan3) ?? .5, tl: n0(d.tuLuan) ?? 0, r } };
     }
     return { mon: MON.some(m => m[1] === j?.mon) ? j.mon : null, khoi: /^1[012]$/.test(j?.khoi) ? String(j.khoi) : null, ma, luuY, cach: 'Claude' };
   }
